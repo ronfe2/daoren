@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>K线道人 - 修仙三十载，一眼辨吉凶</title>
+  <meta name="description" content="上传K线图，让道人为你解盘">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;900&family=Long+Cang&family=Ma+Shan+Zheng&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at top, #1a1a2e 0%, #0f0f1e 100%);
+      min-height: 100vh;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* 背景云雾效果 */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background:
+        radial-gradient(circle at 20% 80%, rgba(212, 175, 55, 0.03) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(255, 215, 0, 0.02) 0%, transparent 50%);
+      animation: cloudFloat 30s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes cloudFloat {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      33% { transform: translate(5%, 5%) rotate(1deg); }
+      66% { transform: translate(-5%, 5%) rotate(-1deg); }
+    }
+
+    .container {
+      max-width: 420px;
+      width: 100%;
+      position: relative;
+      z-index: 1;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 40px;
+      animation: fadeInDown 0.8s ease-out;
+    }
+
+    /* 八卦图 */
+    .bagua {
+      width: 80px;
+      height: 80px;
+      margin: 0 auto 20px;
+      animation: baguaSpin 20s linear infinite;
+      filter: drop-shadow(0 0 20px rgba(212, 175, 55, 0.4));
+    }
+
+    @keyframes baguaSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .title {
+      font-size: 36px;
+      font-weight: 900;
+      background: linear-gradient(135deg, #d4af37 0%, #f4e4a6 50%, #d4af37 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: 0 0 30px rgba(212, 175, 55, 0.3);
+      margin-bottom: 12px;
+      letter-spacing: 8px;
+      position: relative;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: rgba(212, 175, 55, 0.7);
+      font-weight: 300;
+      letter-spacing: 4px;
+    }
+
+    .upload-section {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(212, 175, 55, 0.15);
+      border-radius: 24px;
+      padding: 36px 28px;
+      backdrop-filter: blur(10px);
+      box-shadow:
+        0 8px 32px rgba(0, 0, 0, 0.4),
+        inset 0 1px 1px rgba(255, 255, 255, 0.05);
+      animation: fadeInUp 0.8s ease-out;
+    }
+
+    .upload-area {
+      border: 2px dashed rgba(212, 175, 55, 0.3);
+      border-radius: 16px;
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      background: rgba(212, 175, 55, 0.02);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .upload-area::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(212, 175, 55, 0.1) 0%, transparent 70%);
+      transform: translate(-50%, -50%);
+      transition: width 0.6s ease, height 0.6s ease;
+    }
+
+    .upload-area:hover::before {
+      width: 300px;
+      height: 300px;
+    }
+
+    .upload-area:hover {
+      border-color: rgba(212, 175, 55, 0.6);
+      background: rgba(212, 175, 55, 0.05);
+      transform: translateY(-4px);
+      box-shadow: 0 8px 24px rgba(212, 175, 55, 0.15);
+    }
+
+    .upload-area.dragover {
+      border-color: rgba(212, 175, 55, 0.8);
+      background: rgba(212, 175, 55, 0.08);
+      transform: scale(1.02);
+    }
+
+    .upload-icon {
+      font-size: 56px;
+      margin-bottom: 16px;
+      filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.3));
+      position: relative;
+      z-index: 1;
+    }
+
+    .upload-text {
+      font-size: 17px;
+      color: #d4af37;
+      font-weight: 600;
+      margin-bottom: 10px;
+      letter-spacing: 2px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .upload-hint {
+      font-size: 12px;
+      color: rgba(212, 175, 55, 0.5);
+      letter-spacing: 1px;
+      position: relative;
+      z-index: 1;
+    }
+
+    #fileInput {
+      display: none;
+    }
+
+    .preview-section {
+      margin-top: 24px;
+      display: none;
+    }
+
+    .preview-image {
+      width: 100%;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      border: 1px solid rgba(212, 175, 55, 0.2);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      letter-spacing: 3px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      transform: translate(-50%, -50%);
+      transition: width 0.6s ease, height 0.6s ease;
+    }
+
+    .btn:hover::before {
+      width: 300px;
+      height: 300px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #d4af37 0%, #f4e4a6 50%, #d4af37 100%);
+      color: #1a1a2e;
+      box-shadow: 0 4px 20px rgba(212, 175, 55, 0.4);
+      position: relative;
+    }
+
+    .btn-primary span {
+      position: relative;
+      z-index: 1;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 28px rgba(212, 175, 55, 0.6);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 60px 20px;
+    }
+
+    /* 八卦Loading */
+    .loading-bagua {
+      width: 80px;
+      height: 80px;
+      margin: 0 auto;
+      animation: baguaSpin 3s linear infinite;
+      filter: drop-shadow(0 0 20px rgba(212, 175, 55, 0.6));
+    }
+
+    .loading-text {
+      margin-top: 24px;
+      font-size: 14px;
+      color: #d4af37;
+      font-weight: 500;
+      letter-spacing: 2px;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    /* 结果区域 */
+    .result-section {
+      display: none;
+      animation: fadeInUp 0.8s ease-out;
+      margin-top: 24px;
+    }
+
+    .result-main {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(212, 175, 55, 0.2);
+      border-radius: 24px;
+      padding: 48px 32px 40px;
+      backdrop-filter: blur(10px);
+      box-shadow:
+        0 8px 32px rgba(0, 0, 0, 0.4),
+        inset 0 1px 1px rgba(255, 255, 255, 0.05);
+      text-align: center;
+      margin-bottom: 32px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 吉凶评级 */
+    .fortune-level {
+      font-family: 'Long Cang', cursive;
+      font-size: 88px;
+      font-weight: 400;
+      background: linear-gradient(135deg, #d4af37 0%, #f4e4a6 50%, #d4af37 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: 0 0 40px rgba(212, 175, 55, 0.4);
+      margin-bottom: 24px;
+      line-height: 1.1;
+      letter-spacing: 20px;
+      padding-left: 20px;
+      transform: scaleY(1.1);
+    }
+
+    /* 断言标题 - 古朴字体 */
+    .judgement-title {
+      font-family: 'Ma Shan Zheng', cursive;
+      font-size: 26px;
+      font-weight: 400;
+      color: #fff;
+      margin-bottom: 40px;
+      line-height: 1.7;
+      letter-spacing: 4px;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    /* 分割线 */
+    .divider {
+      width: 60px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #d4af37, transparent);
+      margin: 40px auto;
+      opacity: 0.3;
+    }
+
+    /* 用户原图 */
+    .user-image {
+      width: 100%;
+      border-radius: 12px;
+      margin-bottom: 32px;
+      border: 1px solid rgba(212, 175, 55, 0.2);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    /* 解析区域 */
+    .explanation-section {
+      margin-bottom: 40px;
+    }
+
+    .explanation-label {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 18px;
+      color: #d4af37;
+      letter-spacing: 8px;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    .explanation-content {
+      font-size: 15px;
+      color: rgba(255, 255, 255, 0.8);
+      line-height: 2.2;
+      letter-spacing: 1px;
+      text-align: left;
+      text-indent: 2em;
+    }
+
+    /* 灵签卡片 - 纵向排版 */
+    .lingqian {
+      background: linear-gradient(180deg, rgba(212, 175, 55, 0.1) 0%, rgba(212, 175, 55, 0.05) 100%);
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      border-radius: 16px;
+      padding: 32px 24px;
+      margin: 40px auto 32px;
+      max-width: 240px;
+      position: relative;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+
+    .lingqian::before {
+      content: '灵签';
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1a1a2e;
+      color: #d4af37;
+      font-family: 'Noto Serif SC', serif;
+      font-size: 12px;
+      letter-spacing: 6px;
+      padding: 4px 16px;
+      border: 1px solid rgba(212, 175, 55, 0.5);
+      border-radius: 12px;
+    }
+
+    .lingqian-content {
+      font-family: 'Noto Serif SC', serif;
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      font-size: 18px;
+      line-height: 2;
+      color: #d4af37;
+      letter-spacing: 8px;
+      margin: 0 auto;
+      text-align: center;
+      min-height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 按钮组 */
+    .action-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 32px;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      color: #d4af37;
+      border: 1px solid rgba(212, 175, 55, 0.3);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(212, 175, 55, 0.1);
+      border-color: rgba(212, 175, 55, 0.5);
+      transform: translateY(-2px);
+    }
+
+    .btn-share {
+      background: linear-gradient(135deg, #d4af37 0%, #f4e4a6 50%, #d4af37 100%);
+      color: #1a1a2e;
+    }
+
+    .btn-share:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 24px rgba(212, 175, 55, 0.5);
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 40px;
+      color: rgba(212, 175, 55, 0.4);
+      font-size: 11px;
+      letter-spacing: 3px;
+    }
+
+    .error-message {
+      background: rgba(255, 68, 68, 0.1);
+      color: #ff8888;
+      padding: 16px;
+      border-radius: 12px;
+      margin-top: 20px;
+      display: none;
+      text-align: center;
+      font-size: 13px;
+      border: 1px solid rgba(255, 68, 68, 0.2);
+      letter-spacing: 1px;
+    }
+
+    /* 动画 */
+    @keyframes fadeInDown {
+      from {
+        opacity: 0;
+        transform: translateY(-30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+
+    /* 大吉特效 */
+    .fortune-exceptional {
+      animation: breathe 3s ease-in-out infinite;
+    }
+
+    @keyframes breathe {
+      0%, 100% {
+        box-shadow:
+          0 8px 32px rgba(0, 0, 0, 0.4),
+          0 0 40px rgba(212, 175, 55, 0.3),
+          inset 0 1px 1px rgba(255, 255, 255, 0.05);
+      }
+      50% {
+        box-shadow:
+          0 8px 32px rgba(0, 0, 0, 0.4),
+          0 0 60px rgba(212, 175, 55, 0.5),
+          inset 0 1px 1px rgba(255, 255, 255, 0.05);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <!-- 八卦图 -->
+      <svg class="bagua" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="50" cy="50" r="48" fill="none" stroke="#d4af37" stroke-width="2"/>
+        <path d="M 50 2 A 48 48 0 0 1 50 98" fill="#d4af37" opacity="0.3"/>
+        <circle cx="50" cy="50" r="24" fill="#d4af37" opacity="0.5"/>
+        <circle cx="50" cy="38" r="6" fill="#1a1a2e"/>
+        <circle cx="50" cy="62" r="6" fill="#d4af37"/>
+        <text x="50" y="28" font-size="12" fill="#d4af37" text-anchor="middle" font-family="serif">☰</text>
+        <text x="50" y="80" font-size="12" fill="#d4af37" text-anchor="middle" font-family="serif">☷</text>
+      </svg>
+
+      <div class="title">K线道人</div>
+      <div class="subtitle">修仙三十载 一眼辨吉凶</div>
+    </div>
+
+    <div class="upload-section" id="uploadSection">
+      <div class="upload-area" id="uploadArea">
+        <div class="upload-icon">📜</div>
+        <div class="upload-text">呈上图卷</div>
+        <div class="upload-hint">JPG / PNG · 10MB以内</div>
+      </div>
+      <input type="file" id="fileInput" accept="image/jpeg,image/jpg,image/png,image/webp">
+
+      <div class="preview-section" id="previewSection">
+        <img id="previewImage" class="preview-image" alt="预览图">
+        <button class="btn btn-primary" id="analyzeBtn"><span>求道人一观</span></button>
+      </div>
+
+      <div class="error-message" id="errorMessage"></div>
+    </div>
+
+    <div class="loading" id="loading">
+      <!-- 八卦Loading -->
+      <svg class="loading-bagua" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="50" cy="50" r="48" fill="none" stroke="#d4af37" stroke-width="2"/>
+        <path d="M 50 2 A 48 48 0 0 1 50 98" fill="#d4af37" opacity="0.3"/>
+        <circle cx="50" cy="50" r="24" fill="#d4af37" opacity="0.5"/>
+        <circle cx="50" cy="38" r="6" fill="#1a1a2e"/>
+        <circle cx="50" cy="62" r="6" fill="#d4af37"/>
+        <text x="50" y="28" font-size="12" fill="#d4af37" text-anchor="middle" font-family="serif">☰</text>
+        <text x="50" y="80" font-size="12" fill="#d4af37" text-anchor="middle" font-family="serif">☷</text>
+      </svg>
+      <div class="loading-text">道人掐指推演中...</div>
+    </div>
+
+    <div class="result-section" id="resultSection">
+      <div class="result-main" id="resultMain">
+        <!-- 吉凶 -->
+        <div class="fortune-level" id="fortuneLevel"></div>
+
+        <!-- 断言标题 -->
+        <div class="judgement-title" id="judgementTitle"></div>
+
+        <div class="divider"></div>
+
+        <!-- 用户原图 -->
+        <img id="userImage" class="user-image" alt="K线图">
+
+        <!-- 解析 -->
+        <div class="explanation-section">
+          <div class="explanation-label">解</div>
+          <div class="explanation-content" id="explanationContent"></div>
+        </div>
+
+        <!-- 灵签 -->
+        <div class="lingqian">
+          <div class="lingqian-content" id="lingqianContent"></div>
+        </div>
+
+        <!-- 按钮 -->
+        <div class="action-buttons">
+          <button class="btn btn-secondary" id="retryBtn"><span>再测一卦</span></button>
+          <button class="btn btn-share" id="shareBtn"><span>分享道友</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      天机不可泄 · 仅供参悟
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
